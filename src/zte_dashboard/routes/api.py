@@ -170,6 +170,7 @@ class API:
             "/api/debug/trace", self.get_traceroute, methods=["GET"]
         )
         self.router.add_api_route("/api/debug", self.clear_all, methods=["DELETE"])
+        self.router.add_api_route("/api/restart", self.restart, methods=["POST"])
 
     @check_auth
     async def start_cooldown(self, request: Request) -> None:
