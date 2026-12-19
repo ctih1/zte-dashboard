@@ -436,3 +436,12 @@ class API:
             return Response("Failed to remove portforwarding rule", 500)
 
         return Response("ok", 200)
+
+    @check_cooldown
+    @check_auth
+    async def restart(self, request: Request) -> Response:
+        result = await self.zte.network_tools.reboot_router()
+        if not result:
+            return Response("Failed to restart", 500)
+
+        return Response("ok", 200)
