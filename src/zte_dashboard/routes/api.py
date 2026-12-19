@@ -62,7 +62,7 @@ class API:
         self.zte = zte_wrapper
         self.on_cooldown = False
         self.router = APIRouter()
-        self.router.add_api_route("/metrics", self.signal_strength)
+        self.router.add_api_route("/metrics", self.metrics)
         self.router.add_api_route(
             "/api/portforwarding", self.query_portforwarding_rules
         )
@@ -278,6 +278,42 @@ class API:
         )
         if not success:
             raise HTTPException(status_code=500, detail="Could not send messages")
+
+    @check_cooldown
+    async def metrics(self, request: Request) -> Response:
+        data = await self.zte.signal.get_signal_strength()
+        details = await self.zte.signal.get_network_details()
+        others = await self.zte.query_items(
+            [
+                "wifi_chip_temp",
+                "therm_pa_level",
+                "therm_pa_frl_level",
+                "therm_tj_level",
+                "pm_sensor_pa1",
+                "pm_sensor_mdm",
+                "pm_modem_5g",
+            ]
+        )
+        formatted_details = {
+            "up_throughput": details.upload_mbps,
+            "down_throughput": details.download_mbps,
+            "month_upload": details.monthly_upload_megabytes,
+            "month_download": details.monthly_download_megabytes,
+        }
+
+        str_data = ""
+        for k, v in (dataclasses.asdict(data) | others | formatted_details).items():
+            try:
+                float(v)
+            except Exception as _:
+                continue
+            str_data += craft_prometheus_string(k, v)
+
+        return Response(
+            str_data,
+            200,
+            media_type="text/plain",
+        )
 
     @check_cooldown
     async def signal_strength(self, request: Request) -> Response:
